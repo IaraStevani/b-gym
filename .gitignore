@@ -1,6 +1,7 @@
 node_modules
 dist
 mochawesome-report
+k6-report
 cypress/screenshots
 test/web/cypress/screenshots
 .DS_Store

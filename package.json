@@ -7,6 +7,7 @@
     "dev": "vite",
     "api": "node server/api-server.js",
     "test:api": "mocha \"test/api/**/*.spec.js\" --timeout 10000 --reporter mochawesome --reporter-options reportDir=mochawesome-report,reportFilename=api-rest-tests,html=true,json=true,overwrite=true",
+    "test:perf:api": "powershell -ExecutionPolicy Bypass -File test/performance/run-k6-api.ps1",
     "test:web": "cypress run --browser electron --reporter mochawesome --reporter-options reportDir=mochawesome-report,reportFilename=web-e2e-tests,html=true,json=true,overwrite=true",
     "build": "vite build",
     "preview": "vite preview"

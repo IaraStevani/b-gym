@@ -111,4 +111,26 @@ Passo a passo da execução:
 3. Converta os casos de teste em testes automatizados para a aplicação WEB
 4. Execute os testes automatizados da aplicação WEB para verificar se foram escritos como deveriam e gere os relatórios de execução de testes 
 
+---
+- PROMP: Criar os testes automatizados de performance para API Rest usando o k6
+Objetivo:
+- Criar testes automatizados de performance para a API Rest usando o k6 tendo como base as subtasks de uma User Story do jira
 
+Contexto:
+- A User Story é a SCRUM-5
+- Os casos de teste estão abaixo da User Story com o prefixo [Caso de teste de API]
+- O Swagger que possui a definição dos endpoints está em docs\swagger.yaml
+
+Regras:
+- Usaremos o k6 para escrita dos testes automatizados de  performance para a API Rest
+- Se a estrutura da automação de testes com as ferramentas mencionadas ainda não estiver pronto, crie ela
+- Escreva apenas os testes automatizados que cobrirão os casos de teste da User Story que tem o prefixo [Caso de teste de API]
+- Faça a chamada dos testes automatizados via HTTP
+- Gere relatório de execução de testes em tempo real e da exportação do mesmo usando variáveis de ambiente do próprio k6, segue um exemplo: K6_WEB_DASHBOARD=true K6_WEB_DASHBOARD_EXPORT=html-report.html
+
+Passo a passo da execução:
+1. Leia os casos de teste da User Story com o prefixo [Caso de teste de API]
+2. Identifique se precisamos instalar as bibliotecas para construção dos testes automatizados de performance para a API
+3. Acesse os casos de teste do jira que possuem o com o prefixo [Caso de teste de API] e com base neles crie os scripts de
+ testes automatizados de performance para a de API usando o k6
+4. Execute os testes automatizados de performance da API Rest com o k6 para verificar se foram escritos como deveriam e gere os relatórios de execução de testes 
