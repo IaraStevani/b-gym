@@ -1,0 +1,8 @@
+node_modules
+dist
+mochawesome-report
+cypress/screenshots
+test/web/cypress/screenshots
+.DS_Store
+.env
+.env.local

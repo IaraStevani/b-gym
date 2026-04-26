@@ -1,0 +1,28 @@
+{
+  "name": "b-gym-web",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "api": "node server/api-server.js",
+    "test:api": "mocha \"test/api/**/*.spec.js\" --timeout 10000 --reporter mochawesome --reporter-options reportDir=mochawesome-report,reportFilename=api-rest-tests,html=true,json=true,overwrite=true",
+    "test:web": "cypress run --browser electron --reporter mochawesome --reporter-options reportDir=mochawesome-report,reportFilename=web-e2e-tests,html=true,json=true,overwrite=true",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "express": "^5.2.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "chai": "^6.2.2",
+    "cypress": "^15.14.1",
+    "mocha": "^11.7.5",
+    "mochawesome": "^7.1.4",
+    "supertest": "^7.2.2",
+    "vite": "^5.4.10"
+  }
+}

@@ -1,0 +1,472 @@
+openapi: 3.0.3
+info:
+  title: B-Gym API
+  version: 1.0.0
+  description: |
+    Especificacao OpenAPI para o backend do MVP do aplicativo B-Gym.
+
+    Esta API foi derivada do epico SCRUM-5 e das user stories SCRUM-6 a SCRUM-14.
+
+    Premissas adotadas para viabilizar o contrato:
+    - o usuario se cadastra e autentica por e-mail e senha
+    - o ciclo de treino comeca na data de cadastro do usuario
+    - o dia do ciclo e calculado automaticamente com base no numero de dias corridos desde cycleStartDate
+    - o catalogo inicial de exercicios e fixo no backend para os dias 1, 2 e 3
+servers:
+  - url: http://localhost:8080/api
+    description: Ambiente local
+tags:
+  - name: Auth
+    description: Cadastro e autenticacao de usuarios
+  - name: Users
+    description: Dados do usuario autenticado
+  - name: Workouts
+    description: Consulta do treino e do ciclo atual
+paths:
+  /auth/register:
+    post:
+      tags:
+        - Auth
+      summary: Cadastra um novo usuario
+      description: Cria uma conta para o usuario acessar sua rotina de exercicios.
+      operationId: registerUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            examples:
+              default:
+                value:
+                  name: Maria Silva
+                  email: maria@example.com
+                  password: MinhaSenha@123
+      responses:
+        '201':
+          description: Usuario cadastrado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSuccessResponse'
+              examples:
+                created:
+                  value:
+                    user:
+                      id: 2b1b7e11-f57c-4d54-8d03-8a2c8fd89f42
+                      name: Maria Silva
+                      email: maria@example.com
+                      cycleStartDate: '2026-04-12'
+                      createdAt: '2026-04-12T14:00:00Z'
+                    accessToken: jwt-access-token
+                    tokenType: Bearer
+                    expiresIn: 3600
+        '400':
+          description: Dados invalidos ou obrigatorios ausentes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '409':
+          description: Ja existe usuario com o e-mail informado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /auth/login:
+    post:
+      tags:
+        - Auth
+      summary: Realiza login do usuario
+      description: Autentica o usuario e retorna um token para acesso aos endpoints protegidos.
+      operationId: loginUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            examples:
+              default:
+                value:
+                  email: maria@example.com
+                  password: MinhaSenha@123
+      responses:
+        '200':
+          description: Login realizado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSuccessResponse'
+        '401':
+          description: Credenciais invalidas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /users/me:
+    get:
+      tags:
+        - Users
+      summary: Retorna dados do usuario autenticado
+      description: Endpoint de apoio para a aplicacao recuperar o perfil e o inicio do ciclo.
+      operationId: getCurrentUser
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Perfil retornado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Token ausente ou invalido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /workouts/today:
+    get:
+      tags:
+        - Workouts
+      summary: Retorna o treino correspondente ao dia atual do ciclo
+      description: |
+        Calcula automaticamente o dia atual do ciclo fixo de 3 dias e devolve o treino do dia.
+
+        Regra do ciclo:
+        - Dia 1: membros superiores
+        - Dia 2: membros inferiores
+        - Dia 3: cardio
+        - apos o Dia 3, o ciclo reinicia no Dia 1
+      operationId: getTodayWorkout
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Treino do dia retornado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TodayWorkoutResponse'
+              examples:
+                day1:
+                  value:
+                    cycle:
+                      currentDay: 1
+                      dayLabel: Dia 1
+                      trainingType: membros_superiores
+                      cycleStartDate: '2026-04-12'
+                      referenceDate: '2026-04-12'
+                      nextDay: 2
+                    workout:
+                      id: day-1
+                      dayNumber: 1
+                      dayLabel: Dia 1
+                      name: Treino de membros superiores
+                      trainingType: membros_superiores
+                      exercises:
+                        - name: supino reto
+                          order: 1
+                        - name: puxada frontal
+                          order: 2
+                        - name: desenvolvimento de ombros
+                          order: 3
+                        - name: rosca biceps
+                          order: 4
+                        - name: triceps pulley
+                          order: 5
+                        - name: abdominal
+                          order: 6
+        '401':
+          description: Token ausente ou invalido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /workouts/cycle:
+    get:
+      tags:
+        - Workouts
+      summary: Retorna o estado atual do ciclo de treino
+      description: Exibe apenas os metadados do ciclo calculado automaticamente para o usuario autenticado.
+      operationId: getWorkoutCycleStatus
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Estado do ciclo retornado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CycleStatus'
+        '401':
+          description: Token ausente ou invalido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /workouts/days/{dayNumber}:
+    get:
+      tags:
+        - Workouts
+      summary: Retorna o treino fixo configurado para um dia do ciclo
+      description: Endpoint util para consulta explicita dos treinos fixos dos dias 1, 2 e 3.
+      operationId: getWorkoutByDay
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: dayNumber
+          in: path
+          required: true
+          description: Dia do ciclo que deve ser consultado
+          schema:
+            type: integer
+            enum: [1, 2, 3]
+      responses:
+        '200':
+          description: Treino fixo retornado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkoutPlan'
+              examples:
+                day2:
+                  value:
+                    id: day-2
+                    dayNumber: 2
+                    dayLabel: Dia 2
+                    name: Treino de membros inferiores
+                    trainingType: membros_inferiores
+                    exercises:
+                      - name: agachamento
+                        order: 1
+                      - name: leg press
+                        order: 2
+                      - name: cadeira extensora
+                        order: 3
+                      - name: cadeira flexora
+                        order: 4
+                      - name: elevacao pelvica
+                        order: 5
+                      - name: panturrilha em pe
+                        order: 6
+        '400':
+          description: Dia do ciclo invalido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token ausente ou invalido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    RegisterRequest:
+      type: object
+      required:
+        - name
+        - email
+        - password
+      properties:
+        name:
+          type: string
+          minLength: 3
+          example: Maria Silva
+        email:
+          type: string
+          format: email
+          example: maria@example.com
+        password:
+          type: string
+          format: password
+          minLength: 8
+          example: MinhaSenha@123
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+    AuthSuccessResponse:
+      type: object
+      required:
+        - user
+        - accessToken
+        - tokenType
+        - expiresIn
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        accessToken:
+          type: string
+          description: Token JWT de acesso
+        tokenType:
+          type: string
+          example: Bearer
+        expiresIn:
+          type: integer
+          description: Tempo de expiracao do token em segundos
+          example: 3600
+    User:
+      type: object
+      required:
+        - id
+        - name
+        - email
+        - cycleStartDate
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        cycleStartDate:
+          type: string
+          format: date
+          description: Data usada como referencia para o calculo automatico do ciclo
+        createdAt:
+          type: string
+          format: date-time
+    CycleStatus:
+      type: object
+      required:
+        - currentDay
+        - dayLabel
+        - trainingType
+        - cycleStartDate
+        - referenceDate
+        - nextDay
+      properties:
+        currentDay:
+          type: integer
+          enum: [1, 2, 3]
+        dayLabel:
+          type: string
+          example: Dia 1
+        trainingType:
+          $ref: '#/components/schemas/TrainingType'
+        cycleStartDate:
+          type: string
+          format: date
+        referenceDate:
+          type: string
+          format: date
+          description: Data atual usada para calcular o dia do ciclo
+        nextDay:
+          type: integer
+          enum: [1, 2, 3]
+    TodayWorkoutResponse:
+      type: object
+      required:
+        - cycle
+        - workout
+      properties:
+        cycle:
+          $ref: '#/components/schemas/CycleStatus'
+        workout:
+          $ref: '#/components/schemas/WorkoutPlan'
+    WorkoutPlan:
+      type: object
+      required:
+        - id
+        - dayNumber
+        - dayLabel
+        - name
+        - trainingType
+        - exercises
+      properties:
+        id:
+          type: string
+          example: day-1
+        dayNumber:
+          type: integer
+          enum: [1, 2, 3]
+        dayLabel:
+          type: string
+          example: Dia 1
+        name:
+          type: string
+          example: Treino de membros superiores
+        trainingType:
+          $ref: '#/components/schemas/TrainingType'
+        exercises:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/Exercise'
+    Exercise:
+      type: object
+      required:
+        - name
+        - order
+      properties:
+        name:
+          type: string
+          example: supino reto
+        order:
+          type: integer
+          minimum: 1
+          example: 1
+        duration:
+          type: string
+          nullable: true
+          description: Campo opcional para exercicios de cardio com tempo sugerido
+          example: 20 minutos
+    TrainingType:
+      type: string
+      enum:
+        - membros_superiores
+        - membros_inferiores
+        - cardio
+    ValidationErrorResponse:
+      type: object
+      required:
+        - message
+        - errors
+      properties:
+        message:
+          type: string
+          example: Dados de entrada invalidos
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+    FieldError:
+      type: object
+      required:
+        - field
+        - message
+      properties:
+        field:
+          type: string
+          example: email
+        message:
+          type: string
+          example: e-mail e obrigatorio
+    ErrorResponse:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          example: Credenciais invalidas
