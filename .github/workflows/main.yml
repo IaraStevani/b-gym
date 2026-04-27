@@ -1,0 +1,105 @@
+name: b-gym CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: API, WEB and Performance Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build application
+        run: npm run build
+
+      - name: Run API automated tests
+        run: npm run test:api
+
+      - name: Start API server
+        run: |
+          npm run api > api-server.log 2>&1 &
+          echo $! > api-server.pid
+          for i in {1..60}; do
+            status=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8080/api/unknown || true)
+            if [ "$status" = "404" ]; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "API server did not become ready"
+          cat api-server.log
+          exit 1
+
+      - name: Start WEB server
+        run: |
+          npm run dev -- --host 127.0.0.1 > web-server.log 2>&1 &
+          echo $! > web-server.pid
+          for i in {1..60}; do
+            status=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:5173 || true)
+            if [ "$status" = "200" ]; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "WEB server did not become ready"
+          cat web-server.log
+          exit 1
+
+      - name: Run WEB automated tests
+        run: npm run test:web
+
+      - name: Install k6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Run API performance tests
+        env:
+          API_BASE_URL: http://127.0.0.1:8080/api
+          K6_WEB_DASHBOARD: "true"
+          K6_WEB_DASHBOARD_EXPORT: k6-report/scrum-5-api-performance.html
+        run: |
+          mkdir -p k6-report
+          k6 run test/performance/api/scrum-5-api-performance.k6.js
+
+      - name: Upload Mochawesome reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mochawesome-report
+          path: mochawesome-report/
+          if-no-files-found: ignore
+
+      - name: Upload k6 report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k6-report
+          path: k6-report/
+          if-no-files-found: ignore
+
+      - name: Upload server logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-logs
+          path: |
+            api-server.log
+            web-server.log
+          if-no-files-found: ignore
